@@ -31,7 +31,11 @@ const (
 	nodeVersionConstant = "v22.20.0"
 )
 
-// genericHardwareUUIDs 是虚拟机的默认 SMBIOS UUID，不能算强指纹。
+// genericHardwareUUIDs 是虚拟机/劣质主板的默认 SMBIOS UUID。
+//
+// 这些是公开已知的出厂占位值（不是任何真实设备的标识），
+// 出现在 product_uuid 里说明拿不到真实硬件 UUID，不能算强指纹。
+// 来源：QEMU/VirtualBox 默认 SMBIOS 与常见 OEM 未刷写值。
 var genericHardwareUUIDs = map[string]bool{
 	"03000200040005000006000700080009": true,
 	"00020003000400050006000700080009": true,
