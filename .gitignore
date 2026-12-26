@@ -1,0 +1,16 @@
+# 构建产物
+bin/
+*.exe
+*.test
+
+# 运行时状态（含凭据，绝不能提交）
+freecode2api-data.json
+**/freecode2api-data.json
+.installation-id
+.data/
+data/
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store

@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FreeCode2API 控制台</title>
+<style>
+:root{
+  --bg:#0f1115; --panel:#161a21; --panel2:#1c2129; --line:#2a3039;
+  --fg:#e6edf3; --dim:#8b97a6; --accent:#4c9aff; --ok:#3fb950;
+  --warn:#d29922; --err:#f85149; --radius:10px;
+}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans SC",sans-serif;
+  background:var(--bg);color:var(--fg)}
+a{color:var(--accent);text-decoration:none}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);
+  background:var(--panel2);color:var(--fg);padding:7px 13px;transition:.15s}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#0b1220;font-weight:600}
+button.primary:hover{filter:brightness(1.1);color:#0b1220}
+button.danger{color:var(--err);border-color:#4a2427}
+button.danger:hover{background:#2a1a1c;border-color:var(--err);color:var(--err)}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select,textarea{font:inherit;background:var(--bg);color:var(--fg);
+  border:1px solid var(--line);border-radius:8px;padding:8px 11px;width:100%}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent)}
+textarea{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;resize:vertical}
+code,.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
+.layout{display:flex;min-height:100vh}
+aside{width:196px;flex:none;background:var(--panel);border-right:1px solid var(--line);
+  padding:18px 12px;display:flex;flex-direction:column;gap:4px}
+.brand{font-weight:700;font-size:15px;padding:6px 10px 14px;letter-spacing:.3px}
+.brand span{color:var(--accent)}
+nav button{width:100%;text-align:left;background:transparent;border:none;padding:9px 12px;
+  border-radius:8px;color:var(--dim)}
+nav button:hover{background:var(--panel2);color:var(--fg)}
+nav button.on{background:var(--panel2);color:var(--fg);font-weight:600;
+  box-shadow:inset 2px 0 0 var(--accent)}
+main{flex:1;padding:22px 26px;max-width:1400px}
+h1{font-size:19px;margin:0 0 4px}
+h2{font-size:15px;margin:0 0 12px}
+.sub{color:var(--dim);font-size:12.5px;margin-bottom:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  padding:16px 18px;margin-bottom:16px}
+.grid{display:grid;gap:12px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:16px}
+.kpi .card{margin:0;padding:13px 15px}
+.kpi .v{font-size:22px;font-weight:700;letter-spacing:-.3px}
+.kpi .k{color:var(--dim);font-size:11.5px;text-transform:uppercase;letter-spacing:.6px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--dim);font-weight:600;font-size:11.5px;
+  text-transform:uppercase;letter-spacing:.5px;padding:7px 9px;border-bottom:1px solid var(--line)}
+td{padding:9px;border-bottom:1px solid #1f242c;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#191e26}
+.pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11.5px;font-weight:600}
+.pill.ok{background:#12301c;color:var(--ok)}
+.pill.warn{background:#332709;color:var(--warn)}
+.pill.err{background:#34191b;color:var(--err)}
+.pill.dim{background:#22272f;color:var(--dim)}
+.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.spread{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.muted{color:var(--dim)}
+.hidden{display:none!important}
+.toast{position:fixed;right:20px;bottom:20px;background:var(--panel2);border:1px solid var(--line);
+  border-left:3px solid var(--accent);padding:11px 16px;border-radius:8px;max-width:420px;
+  box-shadow:0 8px 30px #0009;z-index:99;font-size:13px}
+.toast.err{border-left-color:var(--err)}
+.toast.ok{border-left-color:var(--ok)}
+.bar{height:5px;background:#22272f;border-radius:99px;overflow:hidden;min-width:60px}
+.bar>i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.login{max-width:360px;margin:14vh auto}
+.trunc{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:7px 14px;font-size:13px}
+.kv .k{color:var(--dim)}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;
+  overflow:auto;font-size:12.5px;margin:0}
+</style>
+</head>
+<body>
+
+<div id="login" class="login hidden">
+  <div class="card">
+    <h1>FreeCode2API</h1>
+    <div class="sub">输入管理口令进入控制台</div>
+    <div class="grid">
+      <input id="pw" type="password" placeholder="管理口令" autocomplete="current-password">
+      <input id="pw2" type="password" placeholder="首次使用：设置新口令（至少 8 位）" class="hidden">
+      <button class="primary" onclick="doLogin()">进入</button>
+    </div>
+    <div id="loginMsg" class="muted" style="margin-top:10px;font-size:12.5px"></div>
+  </div>
+</div>
+
+<div id="app" class="layout hidden">
+  <aside>
+    <div class="brand">FreeCode<span>2API</span></div>
+    <nav>
+      <button data-view="overview" class="on">概览</button>
+      <button data-view="accounts">账号池</button>
+      <button data-view="keys">API 密钥</button>
+      <button data-view="proxies">出口代理</button>
+      <button data-view="logs">调用日志</button>
+      <button data-view="settings">接入设置</button>
+    </nav>
+    <div style="flex:1"></div>
+    <button onclick="logout()" style="width:100%;justify-content:center">退出登录</button>
+  </aside>
+
+  <main>
+    <!-- 概览 -->
+    <section id="v-overview">
+      <div class="spread">
+        <div><h1>概览</h1><div class="sub" id="ovSub">运行状态</div></div>
+        <div class="row">
+          <button onclick="refreshVersion()">检查上游版本</button>
+          <button onclick="refreshModels()">刷新模型目录</button>
+        </div>
+      </div>
+      <div class="kpi" id="kpi"></div>
+      <div class="card">
+        <h2>运行信息</h2>
+        <div class="kv" id="ovInfo"></div>
+      </div>
+      <div class="card">
+        <h2>上游模型目录</h2>
+        <div id="ovModels" class="muted">尚未拉取</div>
+      </div>
+    </section>
+
+    <!-- 账号池 -->
+    <section id="v-accounts" class="hidden">
+      <div class="spread">
+        <div><h1>账号池</h1><div class="sub">上游账号与设备指纹</div></div>
+        <div class="row">
+          <button class="primary" onclick="startDevice()">设备登录</button>
+          <button onclick="toggleImport()">导入凭据</button>
+          <button onclick="keepaliveAll()">全部保活</button>
+        </div>
+      </div>
+
+      <div class="card hidden" id="deviceBox">
+        <h2>设备登录</h2>
+        <div class="sub">在浏览器打开链接并输入设备码完成授权，然后点「我已授权」。</div>
+        <div class="row" style="margin-bottom:12px">
+          <div style="flex:1;min-width:240px">
+            <div class="muted" style="font-size:11.5px">设备码</div>
+            <div class="mono" id="devCode" style="font-size:20px;font-weight:700;letter-spacing:2px">-</div>
+          </div>
+          <div style="flex:2;min-width:260px">
+            <div class="muted" style="font-size:11.5px">授权链接</div>
+            <div class="mono" id="devUrl">-</div>
+          </div>
+        </div>
+        <div class="row">
+          <button class="primary" onclick="pollDevice()">我已授权</button>
+          <button onclick="closeDevice()">关闭</button>
+        </div>
+        <div id="devMsg" class="muted" style="margin-top:10px;font-size:12.5px"></div>
+      </div>
+
+      <div class="card hidden" id="importBox">
+        <h2>导入桌面端凭据</h2>
+        <div class="sub">粘贴桌面端 session.json 的明文内容（fcv3: 开头）或完整 JSON。</div>
+        <textarea id="importRaw" rows="5" placeholder="fcv3:eyJyZWZyZXNoVG9rZW4i..."></textarea>
+        <div class="row" style="margin-top:10px">
+          <button class="primary" onclick="doImport()">导入</button>
+          <button onclick="toggleImport()">取消</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="spread" style="margin-bottom:10px">
+          <h2 style="margin:0">账号列表</h2>
+          <button onclick="loadAccounts()">刷新</button>
+        </div>
+        <div style="overflow:auto">
+          <table id="accTable"><thead><tr>
+            <th>账号</th><th>状态</th><th>日额度</th><th>请求</th><th>保活</th><th>出口</th><th>操作</th>
+          </tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 密钥 -->
+    <section id="v-keys" class="hidden">
+      <div class="spread">
+        <div><h1>API 密钥</h1><div class="sub">下游客户端凭据</div></div>
+        <button class="primary" onclick="createKey()">新建密钥</button>
+      </div>
+      <div class="card" id="newKeyBox" style="display:none">
+        <h2>新密钥已创建</h2>
+        <div class="sub">明文只显示这一次，请立即保存。</div>
+        <pre id="newKeyValue"></pre>
+      </div>
+      <div class="card">
+        <div style="overflow:auto">
+          <table id="keyTable"><thead><tr>
+            <th>名称</th><th>前缀</th><th>状态</th><th>请求数</th><th>创建时间</th><th>操作</th>
+          </tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 出口代理 -->
+    <section id="v-proxies" class="hidden">
+      <div class="spread">
+        <div><h1>出口代理池</h1>
+          <div class="sub">上游按出口 IP 风控：每条出口绑一个账号最稳</div></div>
+        <div class="row">
+          <button onclick="assignProxies()">按池分配出口</button>
+          <button onclick="checkProxies()">预检全部出口</button>
+        </div>
+      </div>
+      <div class="card">
+        <div style="overflow:auto">
+          <table id="proxyTable"><thead><tr>
+            <th>出口</th><th>类型</th><th>状态</th><th>绑定账号</th><th>延迟</th><th>备注</th>
+          </tr></thead><tbody></tbody></table>
+        </div>
+        <div class="muted" style="margin-top:10px;font-size:12.5px">
+          未配置出口池时，通过环境变量 <code>FREECODE2API_PROXIES</code> 或 <code>FREECODE2API_PROXIES_FILE</code> 提供。
+        </div>
+      </div>
+    </section>
+
+    <!-- 日志 -->
+    <section id="v-logs" class="hidden">
+      <div class="spread">
+        <div><h1>调用日志</h1><div class="sub">最近 200 条</div></div>
+        <div class="row">
+          <button onclick="loadLogs()">刷新</button>
+          <button class="danger" onclick="clearLogs()">清空</button>
+        </div>
+      </div>
+      <div class="kpi" id="logKpi"></div>
+      <div class="card">
+        <div style="overflow:auto">
+          <table id="logTable"><thead><tr>
+            <th>时间</th><th>协议</th><th>模型</th><th>状态</th><th>Token</th><th>耗时</th><th>账号</th>
+          </tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 设置 -->
+    <section id="v-settings" class="hidden">
+      <h1>接入设置</h1>
+      <div class="sub">模型别名、生成参数与客户端接入片段</div>
+
+      <div class="card">
+        <h2>运行参数</h2>
+        <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+          <label>默认 max_tokens<input id="setMaxTokens" type="number" min="1"></label>
+          <label>超长提示词策略
+            <select id="setLongMode">
+              <option value="truncate">truncate（截断，快）</option>
+              <option value="chunk">chunk（分段投喂）</option>
+              <option value="reject">reject（直接报错）</option>
+            </select>
+          </label>
+          <label>单段字符上限<input id="setMaxChars" type="number" min="1000"></label>
+          <label>最大分段数<input id="setMaxChunks" type="number" min="1"></label>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button class="primary" onclick="saveSettings()">保存</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>模型别名</h2>
+        <div class="sub">下游请求的模型名 → 上游模型 id。用 <code>*</code> 做兜底。</div>
+        <textarea id="aliasJson" rows="6" placeholder='{"gpt-4o":"free","claude-3-5-sonnet":"free","*":"free"}'></textarea>
+        <div class="row" style="margin-top:10px">
+          <button class="primary" onclick="saveAliases()">保存别名</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>接入片段</h2>
+        <div class="sub">Base URL：<code id="baseUrl"></code></div>
+        <pre id="snippets"></pre>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const state = { status: null, accounts: [], keys: [], deviceId: null };
+
+function toast(msg, kind) {
+  const el = document.createElement('div');
+  el.className = 'toast ' + (kind || '');
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), kind === 'err' ? 6000 : 3200);
+}
+
+async function api(path, opts) {
+  opts = opts || {};
+  const init = { method: opts.method || 'GET', headers: {}, credentials: 'same-origin' };
+  if (opts.body !== undefined) {
+    init.headers['Content-Type'] = 'application/json';
+    init.body = JSON.stringify(opts.body);
+  }
+  const res = await fetch(path, init);
+  let data = null;
+  const text = await res.text();
+  try { data = text ? JSON.parse(text) : null; } catch (e) { data = { error: text }; }
+  if (!res.ok) {
+    throw new Error((data && (data.error && (data.error.message || data.error) || data.error)) || ('HTTP ' + res.status));
+  }
+  return data;
+}
+
+/* ---- 登录 ---- */
+async function boot() {
+  try {
+    const s = await api('/api/session');
+    if (s.authenticated) return enter();
+    if (s.loopback && !s.passwordRequired) return enter();
+    $('login').classList.remove('hidden');
+    if (s.loopback) $('pw2').classList.remove('hidden');
+  } catch (e) {
+    $('login').classList.remove('hidden');
+    $('loginMsg').textContent = e.message;
+  }
+}
+async function doLogin() {
+  const body = { password: $('pw').value };
+  const np = $('pw2').value;
+  if (np) body.newPassword = np;
+  try {
+    await api('/api/session', { method: 'POST', body });
+    enter();
+  } catch (e) { $('loginMsg').textContent = e.message; }
+}
+async function logout() {
+  await api('/api/logout', { method: 'POST' });
+  location.reload();
+}
+function enter() {
+  $('login').classList.add('hidden');
+  $('app').classList.remove('hidden');
+  $('baseUrl').textContent = location.origin + '/v1';
+  loadAll();
+  loadSnippets();
+}
+
+/* ---- 导航 ---- */
+document.querySelectorAll('nav button').forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll('nav button').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    ['overview','accounts','keys','proxies','logs','settings'].forEach(v => {
+      $('v-' + v).classList.toggle('hidden', v !== b.dataset.view);
+    });
+    if (b.dataset.view === 'accounts') loadAccounts();
+    if (b.dataset.view === 'keys') loadKeys();
+    if (b.dataset.view === 'proxies') loadProxies();
+    if (b.dataset.view === 'logs') loadLogs();
+    if (b.dataset.view === 'settings') loadSettings();
+    if (b.dataset.view === 'overview') loadStatus();
+  };
+});
+
+/* ---- 概览 ---- */
+async function loadAll() { await Promise.all([loadStatus(), loadAccounts(), loadKeys()]); }
+
+async function loadStatus() {
+  try {
+    const st = await api('/api/status');
+    state.status = st;
+    const a = st.accounts || {};
+    $('kpi').innerHTML = [
+      kpi('可用账号', (a.Available || 0) + ' / ' + (a.Total || 0)),
+      kpi('冷却中', a.Cooling || 0),
+      kpi('已停用', a.Disabled || 0),
+      kpi('API 密钥', st.keys || 0),
+      kpi('请求总数', (st.logs && st.logs.total) || 0),
+      kpi('错误数', (st.logs && st.logs.errors) || 0)
+    ].join('');
+    $('ovSub').textContent = '上游客户端版本 ' + st.version + ' · 设备指纹 ' + st.identityQuality;
+    $('ovInfo').innerHTML = [
+      kv('运行时长', fmtDuration(st.uptimeSeconds)),
+      kv('状态文件', st.statePath),
+      kv('出口代理', (st.proxies || 0) + ' 条'),
+      kv('平均耗时', (st.logs && st.logs.avgMs) || 0) + ' ms'),
+      kv('累计输入 Token', (st.logs && st.logs.promptTokens) || 0),
+      kv('累计输出 Token', (st.logs && st.logs.outputTokens) || 0)
+    ].join('');
+    const models = st.models || [];
+    $('ovModels').innerHTML = models.length
+      ? models.map(m => '<div class="row" style="margin:4px 0"><code>' + esc(m.id) +
+          '</code><span class="muted">' + esc(m.label || '') + '</span></div>').join('')
+      : '<span class="muted">尚未拉取，请点「刷新模型目录」或在账号池添加账号</span>';
+  } catch (e) { toast(e.message, 'err'); }
+}
+function kpi(k, v) {
+  return '<div class="card"><div class="k">' + esc(k) + '</div><div class="v">' + v + '</div></div>';
+}
+function kv(k, v) { return '<div class="k">' + esc(k) + '</div><div>' + v + '</div>'; }
+function fmtDuration(s) {
+  s = s || 0;
+  if (s < 60) return s + ' 秒';
+  if (s < 3600) return Math.floor(s / 60) + ' 分';
+  if (s < 86400) return Math.floor(s / 3600) + ' 时 ' + Math.floor((s % 3600) / 60) + ' 分';
+  return Math.floor(s / 86400) + ' 天';
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+async function refreshModels() {
+  try { await api('/api/models/refresh', { method: 'POST' }); toast('模型目录已刷新', 'ok'); loadStatus(); }
+  catch (e) { toast(e.message, 'err'); }
+}
+async function refreshVersion() {
+  try {
+    const r = await api('/api/version/refresh', { method: 'POST' });
+    toast('上游版本：' + r.version, 'ok'); loadStatus();
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+/* ---- 账号 ---- */
+async function loadAccounts() {
+  try {
+    const d = await api('/api/accounts');
+    state.accounts = d.accounts || [];
+    const tb = $('accTable').querySelector('tbody');
+    if (!state.accounts.length) {
+      tb.innerHTML = '<tr><td colspan="7" class="muted">还没有账号，点右上角「设备登录」添加</td></tr>';
+      return;
+    }
+    tb.innerHTML = state.accounts.map(a => {
+      const pill = a.disabled
+        ? '<span class="pill err">已停用</span>'
+        : a.cooldownSeconds > 0
+          ? '<span class="pill warn">冷却 ' + a.cooldownSeconds + 's</span>'
+          : '<span class="pill ok">可用</span>';
+      const bar = Math.round((a.dailyUsedRatio || 0) * 100);
+      return '<tr>' +
+        '<td><div>' + esc(a.name || a.maskedEmail || a.id) + '</div>' +
+        '<div class="muted mono" style="font-size:11.5px">' + esc(a.id) + (a.deviceSalt ? ' · 独立设备' : '') + '</div></td>' +
+        '<td>' + pill + (a.lastError ? '<div class="muted" style="font-size:11.5px;max-width:220px">' + esc(a.lastError) + '</div>' : '') + '</td>' +
+        '<td><div class="row"><div class="bar" style="flex:1"><i style="width:' + bar + '%"></i></div>' +
+        '<span class="muted" style="font-size:11.5px">' + bar + '%</span></div></td>' +
+        '<td class="muted">' + (a.successCount || 0) + ' / ' + (a.requestCount || 0) + '</td>' +
+        '<td class="muted" style="font-size:11.5px">' + (a.lastKeepaliveAt ? fmtTime(a.lastKeepaliveAt) : '<span class="pill warn">未保活</span>') + '</td>' +
+        '<td class="muted mono" style="font-size:11px">' + esc(a.proxy || '默认') + '</td>' +
+        '<td><div class="row">' +
+        '<button onclick="testAccount(\'' + a.id + '\')">测试</button>' +
+        '<button onclick="resetAccount(\'' + a.id + '\')">重置</button>' +
+        '<button onclick="toggleAccount(\'' + a.id + '\',' + (!a.disabled) + ')">' + (a.disabled ? '启用' : '停用') + '</button>' +
+        '<button class="danger" onclick="delAccount(\'' + a.id + '\')">删除</button>' +
+        '</div></td></tr>';
+    }).join('');
+  } catch (e) { toast(e.message, 'err'); }
+}
+async function keepaliveAll() {
+  try {
+    const d = await api('/api/keepalive', { method: 'POST' });
+    toast('已触发保活：' + d.accounts + ' 个账号', 'ok');
+    setTimeout(loadAccounts, 1500);
+  } catch (e) { toast(e.message, 'err'); }
+}
+async function testAccount(id) {
+  try { await api('/api/accounts/' + id + '/test', { method: 'POST' }); toast('测试完成', 'ok'); loadAccounts(); }
+  catch (e) { toast(e.message, 'err'); }
+}
+async function resetAccount(id) {
+  try { await api('/api/accounts/' + id + '/reset', { method: 'POST' }); toast('已重置冷却', 'ok'); loadAccounts(); }
+  catch (e) { toast(e.message, 'err'); }
+}
+async function toggleAccount(id, disable) {
+  try {
+    await api('/api/accounts/' + id, { method: 'PATCH', body: { disabled: disable } });
+    loadAccounts();
+  } catch (e) { toast(e.message, 'err'); }
+}
+async function delAccount(id) {
+  if (!confirm('确认删除账号 ' + id + '？')) return;
+  try { await api('/api/accounts/' + id, { method: 'DELETE' }); toast('已删除', 'ok'); loadAccounts(); }
+  catch (e) { toast(e.message, 'err'); }
+}
+
+/* ---- 设备登录 ---- */
+async function startDevice() {
+  try {
+    const d = await api('/api/accounts/device', { method: 'POST' });
+    state.deviceId = d.id;
+    $('deviceBox').classList.remove('hidden');
+    $('devCode').textContent = d.userCode;
+    $('devUrl').innerHTML = '<a href="' + esc(d.verificationUrl) + '" target="_blank" rel="noopener">' +
+      esc(d.verificationUrl) + '</a>';
+    $('devMsg').textContent = '设备码 ' + Math.round(d.expiresIn / 60) + ' 分钟内有效';
+  } catch (e) { toast(e.message, 'err'); }
+}
+async function pollDevice() {
+  if (!state.deviceId) return;
+  try {
+    const d = await api('/api/accounts/device/' + state.deviceId);
+    if (d.status === 'pending') { $('devMsg').textContent = '尚未确认，请先在浏览器完成授权'; return; }
+    if (d.status === 'error') { $('devMsg').textContent = '失败：' + d.message; return; }
+    toast('账号已入池', 'ok');
+    closeDevice(); loadAccounts(); loadStatus();
+  } catch (e) { toast(e.message, 'err'); }
+}
+function closeDevice() { $('deviceBox').classList.add('hidden'); state.deviceId = null; }
+function toggleImport() { $('importBox').classList.toggle('hidden'); }
+async function doImport() {
+  try {
+    await api('/api/accounts/import', { method: 'POST', body: { raw: $('importRaw').value } });
+    toast('导入成功', 'ok');
+    $('importRaw').value = '';
+    $('importBox').classList.add('hidden');
+    loadAccounts();
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+/* ---- 密钥 ---- */
+async function loadKeys() {
+  try {
+    const d = await api('/api/keys');
+    state.keys = d.keys || [];
+    const tb = $('keyTable').querySelector('tbody');
+    if (!state.keys.length) {
+      tb.innerHTML = '<tr><td colspan="6" class="muted">还没有密钥。未签发密钥时仅本机回环可直连。</td></tr>';
+      return;
+    }
+    tb.innerHTML = state.keys.map(k =>
+      '<tr><td>' + esc(k.name) + '</td>' +
+      '<td class="mono">' + esc(k.prefix) + '…</td>' +
+      '<td>' + (k.disabled ? '<span class="pill err">停用</span>' : '<span class="pill ok">有效</span>') + '</td>' +
+      '<td class="muted">' + (k.requestCount || 0) + '</td>' +
+      '<td class="muted">' + fmtTime(k.createdAt) + '</td>' +
+      '<td><div class="row">' +
+      '<button onclick="toggleKey(\'' + k.id + '\',' + (!k.disabled) + ')">' + (k.disabled ? '启用' : '停用') + '</button>' +
+      '<button class="danger" onclick="delKey(\'' + k.id + '\')">删除</button>' +
+      '</div></td></tr>').join('');
+  } catch (e) { toast(e.message, 'err'); }
+}
+async function createKey() {
+  const name = prompt('密钥名称', 'client-' + Date.now().toString(36));
+  if (!name) return;
+  try {
+    const d = await api('/api/keys', { method: 'POST', body: { name } });
+    $('newKeyBox').style.display = 'block';
+    $('newKeyValue').textContent = d.plaintext;
+    loadKeys(); loadStatus();
+  } catch (e) { toast(e.message, 'err'); }
+}
+async function toggleKey(id, disable) {
+  try { await api('/api/keys/' + id, { method: 'PATCH', body: { disabled: disable } }); loadKeys(); }
+  catch (e) { toast(e.message, 'err'); }
+}
+async function delKey(id) {
+  if (!confirm('确认删除该密钥？')) return;
+  try { await api('/api/keys/' + id, { method: 'DELETE' }); loadKeys(); }
+  catch (e) { toast(e.message, 'err'); }
+}
+function fmtTime(ts) {
+  if (!ts) return '-';
+  const d = new Date(ts * 1000);
+  return d.toLocaleString('zh-CN', { hour12: false });
+}
+
+/* ---- 出口 ---- */
+async function loadProxies() {
+  try {
+    const d = await api('/api/proxies');
+    const tb = $('proxyTable').querySelector('tbody');
+    if (!d.exits || !d.exits.length) {
+      tb.innerHTML = '<tr><td colspan="6" class="muted">未配置出口代理池</td></tr>';
+      return;
+    }
+    tb.innerHTML = d.exits.map(e => {
+      const pill = e.retired ? '<span class="pill err">已判死</span>'
+        : e.cooldownSeconds > 0 ? '<span class="pill warn">冷却 ' + e.cooldownSeconds + 's</span>'
+        : '<span class="pill ok">可用</span>';
+      return '<tr><td class="mono trunc" title="' + esc(e.raw) + '">' + esc(e.host) + '</td>' +
+        '<td class="muted">' + esc(e.kind) + '</td><td>' + pill + '</td>' +
+        '<td class="muted">' + (e.assigned || 0) + '</td>' +
+        '<td class="muted">' + (e.checkMs ? e.checkMs + 'ms' : '-') + '</td>' +
+        '<td class="muted trunc" title="' + esc(e.lastError || '') + '">' + esc(e.lastError || '-') + '</td></tr>';
+    }).join('');
+  } catch (e) { toast(e.message, 'err'); }
+}
+async function assignProxies() {
+  try {
+    const d = await api('/api/proxies/assign', { method: 'POST', body: { override: false } });
+    toast('已分配 ' + d.assigned + ' 个账号', 'ok'); loadProxies(); loadAccounts();
+  } catch (e) { toast(e.message, 'err'); }
+}
+async function checkProxies() {
+  try {
+    const d = await api('/api/proxies/check', { method: 'POST', body: { force: true } });
+    const ok = (d.results || []).filter(r => r.ok).length;
+    toast('预检完成：' + ok + '/' + (d.results || []).length + ' 可用', 'ok');
+    loadProxies();
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+/* ---- 日志 ---- */
+async function loadLogs() {
+  try {
+    const d = await api('/api/logs');
+    const s = d.stats || {};
+    $('logKpi').innerHTML = [
+      kpi('总请求', s.total || 0), kpi('错误', s.errors || 0),
+      kpi('平均耗时', (s.avgMs || 0) + 'ms'),
+      kpi('输入 Token', s.promptTokens || 0), kpi('输出 Token', s.outputTokens || 0)
+    ].join('');
+    const tb = $('logTable').querySelector('tbody');
+    if (!d.logs || !d.logs.length) {
+      tb.innerHTML = '<tr><td colspan="7" class="muted">暂无日志</td></tr>';
+      return;
+    }
+    tb.innerHTML = d.logs.map(l => {
+      const pill = l.error ? '<span class="pill err">' + l.status + '</span>'
+        : '<span class="pill ok">' + l.status + '</span>';
+      return '<tr><td class="muted">' + fmtTime(l.time) + '</td>' +
+        '<td class="mono" style="font-size:11.5px">' + esc(l.protocol) + '</td>' +
+        '<td class="mono">' + esc(l.model) + '</td>' +
+        '<td>' + pill + (l.message ? '<div class="muted" style="font-size:11px;max-width:260px">' + esc(l.message) + '</div>' : '') + '</td>' +
+        '<td class="muted">' + (l.promptTokens || 0) + ' / ' + (l.outputTokens || 0) + '</td>' +
+        '<td class="muted">' + (l.durationMs || 0) + 'ms</td>' +
+        '<td class="muted mono" style="font-size:11px">' + esc(l.accountId || '-') + '</td></tr>';
+    }).join('');
+  } catch (e) { toast(e.message, 'err'); }
+}
+async function clearLogs() {
+  if (!confirm('清空全部日志？')) return;
+  await api('/api/logs', { method: 'DELETE' });
+  loadLogs();
+}
+
+/* ---- 设置 ---- */
+async function loadSettings() {
+  try {
+    const s = await api('/api/status');
+    const g = s.settings || {};
+    $('setMaxTokens').value = g.defaultMaxTokens || 8192;
+    $('setLongMode').value = g.longPromptMode || 'truncate';
+    $('setMaxChars').value = g.maxPromptChars || 120000;
+    $('setMaxChunks').value = g.maxPromptChunks || 8;
+    $('aliasJson').value = JSON.stringify(s.aliases || {}, null, 2);
+  } catch (e) { toast(e.message, 'err'); }
+}
+async function saveSettings() {
+  try {
+    await api('/api/settings', { method: 'PUT', body: {
+      defaultMaxTokens: +$('setMaxTokens').value,
+      longPromptMode: $('setLongMode').value,
+      maxPromptChars: +$('setMaxChars').value,
+      maxPromptChunks: +$('setMaxChunks').value
+    }});
+    toast('设置已保存', 'ok');
+  } catch (e) { toast(e.message, 'err'); }
+}
+async function saveAliases() {
+  let parsed;
+  try { parsed = JSON.parse($('aliasJson').value || '{}'); }
+  catch (e) { return toast('别名不是合法 JSON', 'err'); }
+  try {
+    await api('/api/aliases', { method: 'PUT', body: { aliases: parsed } });
+    toast('别名已保存', 'ok'); loadSettings();
+  } catch (e) { toast(e.message, 'err'); }
+}
+function loadSnippets() {
+  const base = location.origin;
+  $('snippets').textContent =
+`# OpenAI SDK
+OPENAI_BASE_URL=${base}/v1
+OPENAI_API_KEY=fc-xxxxx
+
+# Anthropic SDK / Claude Code
+ANTHROPIC_BASE_URL=${base}
+ANTHROPIC_AUTH_TOKEN=fc-xxxxx
+
+# Gemini SDK
+GOOGLE_GEMINI_BASE_URL=${base}
+
+# curl 冒烟
+curl ${base}/v1/chat/completions \\
+  -H 'Authorization: Bearer fc-xxxxx' \\
+  -H 'Content-Type: application/json' \\
+  -d '{"model":"free","messages":[{"role":"user","content":"hi"}]}'`;
+}
+
+boot();
+</script>
+</body>
+</html>
