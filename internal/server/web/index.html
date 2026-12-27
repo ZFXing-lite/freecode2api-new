@@ -387,7 +387,7 @@ async function loadStatus() {
       kv('运行时长', fmtDuration(st.uptimeSeconds)),
       kv('状态文件', st.statePath),
       kv('出口代理', (st.proxies || 0) + ' 条'),
-      kv('平均耗时', (st.logs && st.logs.avgMs) || 0) + ' ms'),
+      kv('平均耗时', ((st.logs && st.logs.avgMs) || 0) + ' ms'),
       kv('累计输入 Token', (st.logs && st.logs.promptTokens) || 0),
       kv('累计输出 Token', (st.logs && st.logs.outputTokens) || 0)
     ].join('');
